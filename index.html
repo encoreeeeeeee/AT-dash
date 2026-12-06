@@ -1,239 +1,297 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NBA Prop Research</title>
+  <title>AT-dash | NBA Prop Research</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    body { background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
-    input, select, button { font-size: 16px !important; }
+    body { background:#0f172a; color:#f8fafc; font-family:system-ui,-apple-system,sans-serif; }
+    input,select,button { font-size:16px !important; }
+    .stat-card { background:#1e293b; border:1px solid #334155; border-radius:14px; padding:14px; text-align:center; }
+    .stat-label { color:#94a3b8; font-size:12px; }
+    .stat-value { font-size:19px; font-weight:750; margin-top:7px; }
   </style>
 </head>
 <body class="p-4 max-w-5xl mx-auto space-y-5">
-  <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 space-y-3">
-    <h1 class="text-xl font-bold text-cyan-400">NBA Player Prop Research</h1>
-
-    <div>
-      <label class="block text-xs text-slate-400 mb-1">BALLDONTLIE API Key (saved on this device)</label>
-      <input id="apiKey" type="password" placeholder="Paste free API key from app.balldontlie.io"
-             class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+  <header class="bg-slate-800 border border-slate-700 rounded-xl p-4 space-y-4">
+    <div class="flex items-center justify-between gap-3">
+      <h1 class="text-2xl font-bold text-cyan-400">AT-dash</h1>
+      <span class="text-xs text-slate-400">NBA PLAYER PROP RESEARCH</span>
     </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-      <input id="playerInput" type="text" value="LeBron James" placeholder="First or last name"
-             class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-
-      <select id="oppSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
-        <option value="ALL">All Opponents</option>
-        <option value="ATL">ATL</option><option value="BOS">BOS</option><option value="BKN">BKN</option>
-        <option value="CHA">CHA</option><option value="CHI">CHI</option><option value="CLE">CLE</option>
-        <option value="DAL">DAL</option><option value="DEN">DEN</option><option value="DET">DET</option>
-        <option value="GSW">GSW</option><option value="HOU">HOU</option><option value="IND">IND</option>
-        <option value="LAC">LAC</option><option value="LAL">LAL</option><option value="MEM">MEM</option>
-        <option value="MIA">MIA</option><option value="MIL">MIL</option><option value="MIN">MIN</option>
-        <option value="NOP">NOP</option><option value="NYK">NYK</option><option value="OKC">OKC</option>
-        <option value="ORL">ORL</option><option value="PHI">PHI</option><option value="PHX">PHX</option>
-        <option value="POR">POR</option><option value="SAC">SAC</option><option value="SAS">SAS</option>
-        <option value="TOR">TOR</option><option value="UTA">UTA</option><option value="WAS">WAS</option>
+    <div>
+      <label class="block text-xs text-slate-400 mb-1">BALLDONTLIE API key (saved in this browser only)</label>
+      <input id="apiKey" type="password" autocomplete="off" placeholder="Paste your BALLDONTLIE API key"
+        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-3 text-white" />
+      <p class="text-xs text-slate-500 mt-1">The key is stored in this browser's local storage. Do not share it or commit it into public code.</p>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <input id="playerInput" type="text" value="Luka Doncic" placeholder="Player name"
+        class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-3 text-white" />
+      <select id="playerChoice" class="hidden bg-slate-900 border border-slate-700 rounded-lg px-3 py-3 text-white">
+        <option value="">Choose the correct player…</option>
       </select>
-
-      <select id="seasonSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+      <select id="seasonSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-3 text-white">
         <option value="2026" selected>2026–27 Season</option>
         <option value="2025">2025–26 Season</option>
         <option value="2024">2024–25 Season</option>
+        <option value="2023">2023–24 Season</option>
       </select>
-
-      <button onclick="runResearch()" class="bg-cyan-600 hover:bg-cyan-500 font-semibold rounded-lg py-2 px-4 text-white">
-        Fetch Stats
-      </button>
+      <select id="oppSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-3 text-white">
+        <option value="ALL">Opponent: All / Select below</option>
+        <option>ATL</option><option>BOS</option><option>BKN</option><option>CHA</option><option>CHI</option><option>CLE</option>
+        <option>DAL</option><option>DEN</option><option>DET</option><option>GSW</option><option>HOU</option><option>IND</option>
+        <option>LAC</option><option>LAL</option><option>MEM</option><option>MIA</option><option>MIL</option><option>MIN</option>
+        <option>NOP</option><option>NYK</option><option>OKC</option><option>ORL</option><option>PHI</option><option>PHX</option>
+        <option>POR</option><option>SAC</option><option>SAS</option><option>TOR</option><option>UTA</option><option>WAS</option>
+      </select>
+      <button id="fetchBtn" onclick="runResearch()" class="bg-cyan-600 hover:bg-cyan-500 font-semibold rounded-lg py-3 px-4 text-white">Fetch Player Logs</button>
     </div>
-
-    <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-700">
-      <span class="text-sm text-slate-300">Prop Line:</span>
-      <select id="statType" onchange="renderView()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-cyan-400">
-        <option value="pts">Points</option>
-        <option value="reb">Rebounds</option>
-        <option value="ast">Assists</option>
-        <option value="pra">PTS + REB + AST</option>
+    <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-700">
+      <label class="text-sm text-slate-300" for="statType">Prop:</label>
+      <select id="statType" onchange="renderView()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-cyan-300">
+        <option value="pts">Points</option><option value="reb">Rebounds</option><option value="ast">Assists</option>
+        <option value="fg3m">3-pointers made</option><option value="pra">Points + Rebounds + Assists</option>
+        <option value="pr">Points + Rebounds</option><option value="pa">Points + Assists</option><option value="ra">Rebounds + Assists</option>
+        <option value="stl">Steals</option><option value="blk">Blocks</option><option value="tov">Turnovers</option>
       </select>
+      <label class="text-sm text-slate-300" for="lineInput">Line:</label>
       <input id="lineInput" type="number" step="0.5" value="24.5" oninput="renderView()"
-             class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-center" />
+        class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-center" />
       <span id="statusText" class="text-xs text-slate-400 ml-auto">Ready</span>
     </div>
-  </div>
+  </header>
 
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 text-center">
-      <div class="text-xs text-slate-400">Season Avg</div>
-      <div id="cSeason" class="text-2xl font-bold mt-1">--</div>
-    </div>
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 text-center">
-      <div class="text-xs text-slate-400">Last 10 Avg (Hit %)</div>
-      <div id="cL10" class="text-2xl font-bold text-cyan-400 mt-1">--</div>
-    </div>
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 text-center">
-      <div class="text-xs text-slate-400">Vs Opp Avg</div>
-      <div id="cOpp" class="text-2xl font-bold text-emerald-400 mt-1">--</div>
-    </div>
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 text-center">
-      <div class="text-xs text-slate-400">Back-to-Back Avg</div>
-      <div id="cB2B" class="text-2xl font-bold text-amber-400 mt-1">--</div>
-    </div>
-  </div>
+  <section class="bg-slate-800 border border-slate-700 rounded-xl p-4 space-y-2">
+    <div id="playerHeading" class="font-semibold text-lg">Player research</div>
+    <div id="assessment" class="text-sm text-slate-300">Enter your API key, choose a player, set a prop line, and fetch game logs.</div>
+    <p class="text-xs text-slate-500">Historical summary only, not a prediction or guarantee. It does not account for injuries, minutes limits, lineup changes, or sportsbook price.</p>
+  </section>
 
-  <div class="bg-slate-800 border border-slate-700 rounded-xl p-4">
-    <div class="h-60"><canvas id="chartCanvas"></canvas></div>
-  </div>
+  <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div class="stat-card"><div class="stat-label">Season average / hit</div><div id="cSeason" class="stat-value">—</div><div id="nSeason" class="text-xs text-slate-500">0 games</div></div>
+    <div class="stat-card"><div class="stat-label">Last 5 average / hit</div><div id="cL5" class="stat-value text-cyan-400">—</div><div id="nL5" class="text-xs text-slate-500">0 games</div></div>
+    <div class="stat-card"><div class="stat-label">Last 10 average / hit</div><div id="cL10" class="stat-value text-cyan-400">—</div><div id="nL10" class="text-xs text-slate-500">0 games</div></div>
+    <div class="stat-card"><div class="stat-label">Last 20 average / hit</div><div id="cL20" class="stat-value text-cyan-400">—</div><div id="nL20" class="text-xs text-slate-500">0 games</div></div>
+    <div class="stat-card"><div class="stat-label">Vs selected opponent</div><div id="cOpp" class="stat-value text-emerald-400">—</div><div id="nOpp" class="text-xs text-slate-500">Select opponent</div></div>
+    <div class="stat-card"><div class="stat-label">Home average / hit</div><div id="cHome" class="stat-value">—</div><div id="nHome" class="text-xs text-slate-500">0 games</div></div>
+    <div class="stat-card"><div class="stat-label">Away average / hit</div><div id="cAway" class="stat-value">—</div><div id="nAway" class="text-xs text-slate-500">0 games</div></div>
+    <div class="stat-card"><div class="stat-label">Back-to-back average / hit</div><div id="cB2B" class="stat-value text-amber-400">—</div><div id="nB2B" class="text-xs text-slate-500">0 games</div></div>
+  </section>
 
-  <div class="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
+  <section class="bg-slate-800 border border-slate-700 rounded-xl p-4">
+    <div class="font-semibold mb-2">Recent game results vs. your line</div>
+    <div class="h-64"><canvas id="chartCanvas"></canvas></div>
+  </section>
+
+  <section class="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
+    <div class="p-4 flex items-center justify-between gap-2">
+      <div class="font-semibold">Game log</div><div id="logCount" class="text-xs text-slate-400">No data loaded</div>
+    </div>
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm whitespace-nowrap">
-        <thead class="bg-slate-900 text-slate-400 text-xs">
-          <tr>
-            <th class="p-3">Date</th>
-            <th class="p-3">Matchup</th>
-            <th class="p-3">Rest</th>
-            <th class="p-3 text-cyan-400">PTS</th>
-            <th class="p-3">REB</th>
-            <th class="p-3">AST</th>
-            <th class="p-3">MIN</th>
-          </tr>
-        </thead>
-        <tbody id="logBody" class="divide-y divide-slate-700"></tbody>
+        <thead class="bg-slate-900 text-slate-400 text-xs"><tr>
+          <th class="p-3">Date</th><th class="p-3">Matchup</th><th class="p-3">Rest</th>
+          <th class="p-3">PTS</th><th class="p-3">REB</th><th class="p-3">AST</th><th class="p-3">3PM</th><th class="p-3">MIN</th><th class="p-3">Prop</th>
+        </tr></thead>
+        <tbody id="logBody" class="divide-y divide-slate-700"><tr><td colspan="9" class="p-4 text-center text-slate-500">Fetch a player's game logs to begin.</td></tr></tbody>
       </table>
     </div>
-  </div>
+  </section>
 
-  <script>
-    const keyEl = document.getElementById("apiKey");
-    keyEl.value = localStorage.getItem("bdl_key") || "";
-    keyEl.addEventListener("input", () => localStorage.setItem("bdl_key", keyEl.value.trim()));
+<script>
+  const keyEl = document.getElementById("apiKey");
+  const statusEl = document.getElementById("statusText");
+  keyEl.value = localStorage.getItem("bdl_key") || "";
+  keyEl.addEventListener("change", () => localStorage.setItem("bdl_key", keyEl.value.trim()));
 
-    let allGames = [];
-    let chart = null;
+  let allGames = [], chart = null, selectedPlayer = null, isLoading = false;
 
-    async function bdlFetch(path) {
-      const key = keyEl.value.trim();
-      if (!key) throw new Error("Enter your BALLDONTLIE API key first.");
-      const res = await fetch(`https://api.balldontlie.io/v1${path}`, {
-        headers: { Authorization: key }
-      });
-      if (!res.ok) throw new Error(`API error (${res.status}). Check key or wait 1 min if rate-limited.`);
-      return res.json();
+  function setStatus(message, kind="normal") {
+    statusEl.textContent = message;
+    statusEl.className = "text-xs ml-auto " + (kind==="error" ? "text-red-400" : kind==="success" ? "text-emerald-400" : "text-cyan-400");
+  }
+  async function bdlFetch(path) {
+    const key = keyEl.value.trim();
+    if (!key) throw new Error("Paste your BALLDONTLIE API key first.");
+    const res = await fetch("https://api.balldontlie.io/v1" + path, {headers:{Authorization:key}});
+    if (res.status === 401) throw new Error("401 Unauthorized: check your API key and confirm your plan includes NBA player game stats.");
+    if (res.status === 403) throw new Error("403 Forbidden: this endpoint may not be included in your BALLDONTLIE subscription.");
+    if (res.status === 429) throw new Error("429 rate limit: the API has temporarily limited requests. Wait at least 60 seconds and avoid repeated taps.");
+    if (!res.ok) {
+      let detail = ""; try { detail = (await res.json()).message || ""; } catch(e) {}
+      throw new Error("BALLDONTLIE API error " + res.status + (detail ? ": " + detail : ". Check your key, plan, and request."));
     }
+    return res.json();
+  }
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-    async function runResearch() {
-      const status = document.getElementById("statusText");
-      const query = document.getElementById("playerInput").value.trim();
-      const season = document.getElementById("seasonSelect").value;
-      if (!query) return;
+  async function getAllPlayerStats(playerId, season) {
+    let cursor = null, output = [], page = 0;
+    do {
+      const params = new URLSearchParams();
+      params.append("player_ids[]", playerId);
+      params.append("seasons[]", season);
+      params.append("per_page", "100");
+      if (cursor) params.append("cursor", cursor);
+      const data = await bdlFetch("/stats?" + params.toString());
+      output.push(...(data.data || []));
+      cursor = data.meta && data.meta.next_cursor ? data.meta.next_cursor : null;
+      page++;
+      if (cursor && page < 10) await sleep(1100);
+    } while (cursor && page < 10);
+    if (cursor) throw new Error("More than 1,000 records returned. Narrow the season or try again.");
+    return output;
+  }
 
-      status.textContent = "Searching player...";
-      status.className = "text-xs text-cyan-400 ml-auto";
-
-      try {
-        const pData = await bdlFetch(`/players?search=${encodeURIComponent(query)}`);
-        if (!pData.data?.length) throw new Error("No matching player found.");
-        const player = pData.data[0];
-
-        status.textContent = `Loading ${player.first_name} ${player.last_name} logs...`;
-        const sData = await bdlFetch(`/stats?player_ids[]=${player.id}&seasons[]=${season}&per_page=100`);
-
-        const rows = (sData.data || [])
-          .filter(r => r.game && r.min && r.min !== "00" && r.min !== "0")
-          .sort((a, b) => new Date(b.game.date) - new Date(a.game.date));
-
-        allGames = rows.map((r, idx) => {
-          const oppTeam = r.game.home_team_id === r.team.id ? r.game.visitor_team : r.game.home_team;
-          const oppAbbr = oppTeam?.abbreviation || "OPP";
-          const isHome = r.game.home_team_id === r.team.id;
-          let restDays = null;
-          if (idx < rows.length - 1) {
-            const cur = new Date(r.game.date + "T12:00:00");
-            const prev = new Date(rows[idx + 1].game.date + "T12:00:00");
-            restDays = Math.max(0, Math.round((cur - prev) / 86400000) - 1);
+  async function runResearch() {
+    if (isLoading) return;
+    const query = document.getElementById("playerInput").value.trim();
+    const season = document.getElementById("seasonSelect").value;
+    if (!query) { setStatus("Enter a player name.", "error"); return; }
+    isLoading = true;
+    const btn = document.getElementById("fetchBtn"); btn.disabled = true; btn.textContent = "Loading…";
+    setStatus("Searching player…");
+    document.getElementById("playerChoice").classList.add("hidden");
+    try {
+      const pData = await bdlFetch("/players?search=" + encodeURIComponent(query) + "&per_page=100");
+      const players = pData.data || [];
+      if (!players.length) throw new Error("No matching player found. Check the spelling.");
+      const normalize = s => s.toLowerCase().replace(/[^a-z]/g, "");
+      const exact = players.find(p => normalize(p.first_name + p.last_name) === normalize(query));
+      if (exact) {
+        selectedPlayer = exact;
+      } else if (players.length === 1) {
+        selectedPlayer = players[0];
+      } else {
+        const picker = document.getElementById("playerChoice");
+        picker.innerHTML = '<option value="">Choose the correct player…</option>' + players.slice(0,30).map((p,i) =>
+          '<option value="' + i + '">' + escapeHtml(p.first_name + " " + p.last_name) + (p.team ? " — " + escapeHtml(p.team.abbreviation || "") : "") + '</option>').join("");
+        picker.classList.remove("hidden");
+        picker.onchange = async () => {
+          if (picker.value !== "") {
+            selectedPlayer = players[Number(picker.value)];
+            await loadSelectedPlayer(season);
           }
-          return {
-            date: r.game.date,
-            matchup: `${r.team.abbreviation} ${isHome ? "vs" : "@"} ${oppAbbr}`,
-            opp: oppAbbr,
-            pts: r.pts ?? 0,
-            reb: r.reb ?? 0,
-            ast: r.ast ?? 0,
-            min: r.min,
-            restDays,
-            isB2B: restDays === 0
-          };
-        });
-
-        status.textContent = `${player.first_name} ${player.last_name}: ${allGames.length} games`;
-        status.className = "text-xs text-emerald-400 ml-auto";
-        renderView();
-      } catch (err) {
-        status.textContent = err.message;
-        status.className = "text-xs text-red-400 ml-auto";
+        };
+        setStatus("Choose the correct player from the list.");
+        return;
       }
+      await loadSelectedPlayer(season);
+    } catch(err) {
+      setStatus(err.message, "error");
+      document.getElementById("assessment").textContent = err.message;
+    } finally {
+      isLoading = false; btn.disabled = false; btn.textContent = "Fetch Player Logs";
     }
+  }
 
-    const metric = (g, type) => type === "pra" ? (g.pts + g.reb + g.ast) : g[type];
-    const avg = (arr, type) => arr.length ? (arr.reduce((s, g) => s + metric(g, type), 0) / arr.length).toFixed(1) : "--";
-
-    function renderView() {
-      const opp = document.getElementById("oppSelect").value;
-      const type = document.getElementById("statType").value;
-      const line = parseFloat(document.getElementById("lineInput").value) || 0;
-
-      const oppGames = opp === "ALL" ? allGames : allGames.filter(g => g.opp === opp);
-      const l10 = allGames.slice(0, 10);
-      const b2b = allGames.filter(g => g.isB2B);
-
-      const l10Hits = l10.filter(g => metric(g, type) > line).length;
-      const l10Pct = l10.length ? Math.round((l10Hits / l10.length) * 100) : 0;
-
-      document.getElementById("cSeason").textContent = avg(allGames, type);
-      document.getElementById("cL10").textContent = l10.length ? `${avg(l10, type)} (${l10Pct}%)` : "--";
-      document.getElementById("cOpp").textContent = opp === "ALL" ? "--" : avg(oppGames, type);
-      document.getElementById("cB2B").textContent = avg(b2b, type);
-
-      const tableRows = opp === "ALL" ? allGames : oppGames;
-      document.getElementById("logBody").innerHTML = tableRows.slice(0, 25).map(g => `
-        <tr>
-          <td class="p-3 font-mono text-xs">${g.date}</td>
-          <td class="p-3">${g.matchup}</td>
-          <td class="p-3 ${g.isB2B ? "text-amber-400 font-semibold" : "text-slate-400"}">${g.restDays === null ? "-" : (g.isB2B ? "B2B (0d)" : `${g.restDays}d`)}</td>
-          <td class="p-3 font-bold text-cyan-400">${g.pts}</td>
-          <td class="p-3">${g.reb}</td>
-          <td class="p-3">${g.ast}</td>
-          <td class="p-3 text-slate-400">${g.min}</td>
-        </tr>
-      `).join("") || `<tr><td colspan="7" class="p-4 text-center text-slate-500">No games found.</td></tr>`;
-
-      const chartSlice = [...l10].reverse();
-      const ctx = document.getElementById("chartCanvas").getContext("2d");
-      if (chart) chart.destroy();
-      chart = new Chart(ctx, {
-        type: "bar",
-        data: {
-          labels: chartSlice.map(g => g.date.slice(5)),
-          datasets: [{
-            label: type.toUpperCase(),
-            data: chartSlice.map(g => metric(g, type)),
-            backgroundColor: chartSlice.map(g => metric(g, type) > line ? "#06b6d4" : "#475569")
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            y: { grid: { color: "#334155" }, ticks: { color: "#94a3b8" } },
-            x: { grid: { display: false }, ticks: { color: "#94a3b8" } }
-          }
-        }
+  async function loadSelectedPlayer(season) {
+    if (!selectedPlayer) return;
+    const btn = document.getElementById("fetchBtn");
+    isLoading = true; btn.disabled = true; btn.textContent = "Loading…";
+    try {
+      setStatus("Loading game logs for " + selectedPlayer.first_name + " " + selectedPlayer.last_name + "…");
+      const rows = await getAllPlayerStats(selectedPlayer.id, season);
+      const valid = rows.filter(r => r.game && r.min !== null && r.min !== undefined && r.min !== "00" && r.min !== "0");
+      valid.sort((a,b) => new Date(b.game.date) - new Date(a.game.date));
+      allGames = valid.map((r,idx) => {
+        const teamId = r.team?.id;
+        const isHome = r.game.home_team_id === teamId;
+        const opponent = isHome ? r.game.visitor_team : r.game.home_team;
+        const restDays = idx < valid.length-1 ? Math.max(0, Math.round((new Date(r.game.date+"T12:00:00") - new Date(valid[idx+1].game.date+"T12:00:00"))/86400000)-1) : null;
+        return {
+          date:r.game.date, matchup:(r.team?.abbreviation || "") + (isHome ? " vs " : " @ ") + (opponent?.abbreviation || "OPP"),
+          opp:opponent?.abbreviation || "", isHome, restDays, isB2B:restDays===0,
+          pts:Number(r.pts)||0, reb:Number(r.reb)||0, ast:Number(r.ast)||0, fg3m:Number(r.fg3m)||0,
+          stl:Number(r.stl)||0, blk:Number(r.blk)||0, tov:Number(r.turnover ?? r.tov)||0, min:r.min
+        };
       });
+      document.getElementById("playerHeading").textContent = selectedPlayer.first_name + " " + selectedPlayer.last_name + " · " + season + "–" + String(Number(season)+1).slice(-2);
+      document.getElementById("logCount").textContent = allGames.length + " games loaded";
+      setStatus(allGames.length + " games loaded", "success");
+      renderView();
+      if (!allGames.length) document.getElementById("assessment").textContent = "No completed games were returned for this player and season yet. Check the season selection and API plan.";
+    } catch(err) {
+      setStatus(err.message, "error"); document.getElementById("assessment").textContent = err.message;
+    } finally {
+      isLoading = false; btn.disabled = false; btn.textContent = "Fetch Player Logs";
     }
-  </script>
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function metric(g,type) {
+    return ({pra:g.pts+g.reb+g.ast, pr:g.pts+g.reb, pa:g.pts+g.ast, ra:g.reb+g.ast}[type] ?? g[type] ?? 0);
+  }
+  function avg(arr,type) {
+    return arr.length ? (arr.reduce((sum,g)=>sum+metric(g,type),0)/arr.length).toFixed(1) : "—";
+  }
+  function hitStats(arr,type,line) {
+    const values=arr.map(g=>metric(g,type));
+    const over=values.filter(v=>v>line).length, under=values.filter(v=>v<line).length, push=values.filter(v=>v===line).length;
+    return {over,under,push,total:values.length,pct:values.length?Math.round(over/values.length*100):0};
+  }
+  function summaryText(arr,type,line) {
+    if (!arr.length) return "—";
+    const h=hitStats(arr,type,line);
+    return avg(arr,type) + " · " + h.over + "/" + h.total + " O";
+  }
+
+  function renderView() {
+    const type=document.getElementById("statType").value, line=Number(document.getElementById("lineInput").value);
+    if (!Number.isFinite(line) || !allGames.length) return;
+    const opp=document.getElementById("oppSelect").value;
+    const l5=allGames.slice(0,5), l10=allGames.slice(0,10), l20=allGames.slice(0,20);
+    const oppGames=opp==="ALL"?[]:allGames.filter(g=>g.opp===opp);
+    const home=allGames.filter(g=>g.isHome), away=allGames.filter(g=>!g.isHome), b2b=allGames.filter(g=>g.isB2B);
+    const cards=[["cSeason","nSeason",allGames],["cL5","nL5",l5],["cL10","nL10",l10],["cL20","nL20",l20],["cOpp","nOpp",oppGames],["cHome","nHome",home],["cAway","nAway",away],["cB2B","nB2B",b2b]];
+    cards.forEach(([valueId,countId,arr])=>{
+      document.getElementById(valueId).textContent=summaryText(arr,type,line);
+      const h=hitStats(arr,type,line);
+      document.getElementById(countId).textContent=arr.length+" games · "+h.under+" under · "+h.push+" push";
+    });
+    document.getElementById("nOpp").textContent=opp==="ALL"?"Choose an opponent above":oppGames.length+" games vs "+opp;
+    const overall=hitStats(allGames,type,line), recent=hitStats(l10,type,line), recent5=hitStats(l5,type,line);
+    let verdict="PASS / NO CLEAR HISTORICAL EDGE";
+    let detail="The recent sample does not show a strong historical lean. Check minutes, role, injury status, matchup, and sportsbook price.";
+    if (l10.length>=5 && recent.pct>=70 && recent.pct-overall.pct>=10) {
+      verdict="HISTORICAL OVER LEAN";
+      detail="Over in "+recent.over+" of the last "+recent.total+" games, compared with "+overall.over+" of "+overall.total+" for the season. Historical results do not guarantee future performance.";
+    } else if (l10.length>=5 && recent.pct<=30 && overall.pct-recent.pct>=10) {
+      verdict="HISTORICAL UNDER LEAN";
+      detail="Under in "+recent.under+" of the last "+recent.total+" games, compared with the season hit rate. Historical results do not guarantee future performance.";
+    }
+    document.getElementById("assessment").innerHTML =
+      '<div class="font-bold text-cyan-300 mb-1">'+escapeHtml(verdict)+'</div>'+
+      '<div class="text-slate-300 mb-1">Last 10: '+recent.over+'/'+recent.total+' over ('+recent.pct+'%) · Last 5: '+recent5.over+'/'+recent5.total+' over · Season: '+overall.over+'/'+overall.total+' over ('+overall.pct+'%)</div>'+
+      '<div>'+escapeHtml(detail)+'</div>';
+
+    const tableRows=opp==="ALL"?allGames:oppGames;
+    document.getElementById("logBody").innerHTML=tableRows.slice(0,50).map(g=>{
+      const v=metric(g,type), result=v>line?"OVER":v<line?"UNDER":"PUSH";
+      return '<tr><td class="p-3 font-mono text-xs">'+escapeHtml(g.date)+'</td><td class="p-3">'+escapeHtml(g.matchup)+'</td>'+
+        '<td class="p-3 '+(g.isB2B?"text-amber-400":"text-slate-400")+'">'+(g.restDays===null?"—":g.isB2B?"B2B":g.restDays+"d")+'</td>'+
+        '<td class="p-3">'+g.pts+'</td><td class="p-3">'+g.reb+'</td><td class="p-3">'+g.ast+'</td><td class="p-3">'+g.fg3m+'</td>'+
+        '<td class="p-3 text-slate-400">'+escapeHtml(g.min)+'</td><td class="p-3 font-semibold '+(result==="OVER"?"text-cyan-400":result==="UNDER"?"text-slate-300":"text-amber-400")+'">'+v+" · "+result+'</td></tr>';
+    }).join("") || '<tr><td colspan="9" class="p-4 text-center text-slate-500">No games for this filter.</td></tr>';
+
+    const recentGames=[...l10].reverse(), ctx=document.getElementById("chartCanvas").getContext("2d");
+    if(chart) chart.destroy();
+    chart=new Chart(ctx,{
+      type:"bar",
+      data:{labels:recentGames.map(g=>g.date.slice(5)),datasets:[{
+        label:type.toUpperCase(),data:recentGames.map(g=>metric(g,type)),
+        backgroundColor:recentGames.map(g=>metric(g,type)>line?"#06b6d4":metric(g,type)<line?"#475569":"#f59e0b")
+      }]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{y:{grid:{color:"#334155"},ticks:{color:"#94a3b8"}},x:{grid:{display:false},ticks:{color:"#94a3b8"}}}}
+    });
+  }
+  document.getElementById("oppSelect").addEventListener("change",renderView);
+</script>
 </body>
 </html>
