@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NBA Prop Research</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    input, select, button { font-size: 16px !important; }
+  </style>
+</head>
+<body class="p-4 max-w-5xl mx-auto space-y-5">
+  <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 space-y-3">
+    <h1 class="text-xl font-bold text-cyan-400">NBA Player Prop Research</h1>
+
+    <div>
+      <label class="block text-xs text-slate-400 mb-1">BALLDONTLIE API Key (saved on this device)</label>
+      <input id="apiKey" type="password" placeholder="Paste free API key from app.balldontlie.io"
+             class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <input id="playerInput" type="text" value="LeBron James" placeholder="First or last name"
+             class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+
+      <select id="oppSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+        <option value="ALL">All Opponents</option>
+        <option value="ATL">ATL</option><option value="BOS">BOS</option><option value="BKN">BKN</option>
+        <option value="CHA">CHA</option><option value="CHI">CHI</option><option value="CLE">CLE</option>
+        <option value="DAL">DAL</option><option value="DEN">DEN</option><option value="DET">DET</option>
+        <option value="GSW">GSW</option><option value="HOU">HOU</option><option value="IND">IND</option>
+        <option value="LAC">LAC</option><option value="LAL">LAL</option><option value="MEM">MEM</option>
+        <option value="MIA">MIA</option><option value="MIL">MIL</option><option value="MIN">MIN</option>
+        <option value="NOP">NOP</option><option value="NYK">NYK</option><option value="OKC">OKC</option>
+        <option value="ORL">ORL</option><option value="PHI">PHI</option><option value="PHX">PHX</option>
+        <option value="POR">POR</option><option value="SAC">SAC</option><option value="SAS">SAS</option>
+        <option value="TOR">TOR</option><option value="UTA">UTA</option><option value="WAS">WAS</option>
+      </select>
+
+      <select id="seasonSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+        <option value="2026" selected>2026–27 Season</option>
+        <option value="2025">2025–26 Season</option>
+        <option value="2024">2024–25 Season</option>
+      </select>
+
+      <button onclick="runResearch()" class="bg-cyan-600 hover:bg-cyan-500 font-semibold rounded-lg py-2 px-4 text-white">
+        Fetch Stats
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-700">
+      <span class="text-sm text-slate-300">Prop Line:</span>
+      <select id="statType" onchange="renderView()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-cyan-400">
+        <option value="pts">Points</option>
+        <option value="reb">Rebounds</option>
+        <option value="ast">Assists</option>
+        <option value="pra">PTS + REB + AST</option>
+      </select>
+      <input id="lineInput" type="number" step="0.5" value="24.5" oninput="renderView()"
+             class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-center" />
+      <span id="statusText" class="text-xs text-slate-400 ml-auto">Ready</span>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 text-center">
+      <div class="text-xs text-slate-400">Season Avg</div>
+      <div id="cSeason" class="text-2xl font-bold mt-1">--</div>
+    </div>
+    <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 text-center">
+      <div class="text-xs text-slate-400">Last 10 Avg (Hit %)</div>
+      <div id="cL10" class="text-2xl font-bold text-cyan-400 mt-1">--</div>
+    </div>
+    <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 text-center">
+      <div class="text-xs text-slate-400">Vs Opp Avg</div>
+      <div id="cOpp" class="text-2xl font-bold text-emerald-400 mt-1">--</div>
+    </div>
+    <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 text-center">
+      <div class="text-xs text-slate-400">Back-to-Back Avg</div>
+      <div id="cB2B" class="text-2xl font-bold text-amber-400 mt-1">--</div>
+    </div>
+  </div>
+
+  <div class="bg-slate-800 border border-slate-700 rounded-xl p-4">
+    <div class="h-60"><canvas id="chartCanvas"></canvas></div>
+  </div>
+
+  <div class="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm whitespace-nowrap">
+        <thead class="bg-slate-900 text-slate-400 text-xs">
+          <tr>
+            <th class="p-3">Date</th>
+            <th class="p-3">Matchup</th>
+            <th class="p-3">Rest</th>
+            <th class="p-3 text-cyan-400">PTS</th>
+            <th class="p-3">REB</th>
+            <th class="p-3">AST</th>
+            <th class="p-3">MIN</th>
+          </tr>
+        </thead>
+        <tbody id="logBody" class="divide-y divide-slate-700"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const keyEl = document.getElementById("apiKey");
+    keyEl.value = localStorage.getItem("bdl_key") || "";
+    keyEl.addEventListener("input", () => localStorage.setItem("bdl_key", keyEl.value.trim()));
+
+    let allGames = [];
+    let chart = null;
+
+    async function bdlFetch(path) {
+      const key = keyEl.value.trim();
+      if (!key) throw new Error("Enter your BALLDONTLIE API key first.");
+      const res = await fetch(`https://api.balldontlie.io/v1${path}`, {
+        headers: { Authorization: key }
+      });
+      if (!res.ok) throw new Error(`API error (${res.status}). Check key or wait 1 min if rate-limited.`);
+      return res.json();
+    }
+
+    async function runResearch() {
+      const status = document.getElementById("statusText");
+      const query = document.getElementById("playerInput").value.trim();
+      const season = document.getElementById("seasonSelect").value;
+      if (!query) return;
+
+      status.textContent = "Searching player...";
+      status.className = "text-xs text-cyan-400 ml-auto";
+
+      try {
+        const pData = await bdlFetch(`/players?search=${encodeURIComponent(query)}`);
+        if (!pData.data?.length) throw new Error("No matching player found.");
+        const player = pData.data[0];
+
+        status.textContent = `Loading ${player.first_name} ${player.last_name} logs...`;
+        const sData = await bdlFetch(`/stats?player_ids[]=${player.id}&seasons[]=${season}&per_page=100`);
+
+        const rows = (sData.data || [])
+          .filter(r => r.game && r.min && r.min !== "00" && r.min !== "0")
+          .sort((a, b) => new Date(b.game.date) - new Date(a.game.date));
+
+        allGames = rows.map((r, idx) => {
+          const oppTeam = r.game.home_team_id === r.team.id ? r.game.visitor_team : r.game.home_team;
+          const oppAbbr = oppTeam?.abbreviation || "OPP";
+          const isHome = r.game.home_team_id === r.team.id;
+          let restDays = null;
+          if (idx < rows.length - 1) {
+            const cur = new Date(r.game.date + "T12:00:00");
+            const prev = new Date(rows[idx + 1].game.date + "T12:00:00");
+            restDays = Math.max(0, Math.round((cur - prev) / 86400000) - 1);
+          }
+          return {
+            date: r.game.date,
+            matchup: `${r.team.abbreviation} ${isHome ? "vs" : "@"} ${oppAbbr}`,
+            opp: oppAbbr,
+            pts: r.pts ?? 0,
+            reb: r.reb ?? 0,
+            ast: r.ast ?? 0,
+            min: r.min,
+            restDays,
+            isB2B: restDays === 0
+          };
+        });
+
+        status.textContent = `${player.first_name} ${player.last_name}: ${allGames.length} games`;
+        status.className = "text-xs text-emerald-400 ml-auto";
+        renderView();
+      } catch (err) {
+        status.textContent = err.message;
+        status.className = "text-xs text-red-400 ml-auto";
+      }
+    }
+
+    const metric = (g, type) => type === "pra" ? (g.pts + g.reb + g.ast) : g[type];
+    const avg = (arr, type) => arr.length ? (arr.reduce((s, g) => s + metric(g, type), 0) / arr.length).toFixed(1) : "--";
+
+    function renderView() {
+      const opp = document.getElementById("oppSelect").value;
+      const type = document.getElementById("statType").value;
+      const line = parseFloat(document.getElementById("lineInput").value) || 0;
+
+      const oppGames = opp === "ALL" ? allGames : allGames.filter(g => g.opp === opp);
+      const l10 = allGames.slice(0, 10);
+      const b2b = allGames.filter(g => g.isB2B);
+
+      const l10Hits = l10.filter(g => metric(g, type) > line).length;
+      const l10Pct = l10.length ? Math.round((l10Hits / l10.length) * 100) : 0;
+
+      document.getElementById("cSeason").textContent = avg(allGames, type);
+      document.getElementById("cL10").textContent = l10.length ? `${avg(l10, type)} (${l10Pct}%)` : "--";
+      document.getElementById("cOpp").textContent = opp === "ALL" ? "--" : avg(oppGames, type);
+      document.getElementById("cB2B").textContent = avg(b2b, type);
+
+      const tableRows = opp === "ALL" ? allGames : oppGames;
+      document.getElementById("logBody").innerHTML = tableRows.slice(0, 25).map(g => `
+        <tr>
+          <td class="p-3 font-mono text-xs">${g.date}</td>
+          <td class="p-3">${g.matchup}</td>
+          <td class="p-3 ${g.isB2B ? "text-amber-400 font-semibold" : "text-slate-400"}">${g.restDays === null ? "-" : (g.isB2B ? "B2B (0d)" : `${g.restDays}d`)}</td>
+          <td class="p-3 font-bold text-cyan-400">${g.pts}</td>
+          <td class="p-3">${g.reb}</td>
+          <td class="p-3">${g.ast}</td>
+          <td class="p-3 text-slate-400">${g.min}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" class="p-4 text-center text-slate-500">No games found.</td></tr>`;
+
+      const chartSlice = [...l10].reverse();
+      const ctx = document.getElementById("chartCanvas").getContext("2d");
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: chartSlice.map(g => g.date.slice(5)),
+          datasets: [{
+            label: type.toUpperCase(),
+            data: chartSlice.map(g => metric(g, type)),
+            backgroundColor: chartSlice.map(g => metric(g, type) > line ? "#06b6d4" : "#475569")
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { grid: { color: "#334155" }, ticks: { color: "#94a3b8" } },
+            x: { grid: { display: false }, ticks: { color: "#94a3b8" } }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
